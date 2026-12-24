@@ -1,43 +1,35 @@
 # lobux
 
-Lint-style accept sort checks for media types, implemented in TypeScript with zero dependencies.
+lobux exists because plural rules on locale identifiers kept going wrong in our scripts.
 
-Accept sort checks for media types (typescript, single file, no dependencies)
-
+Plural rules checks for locale identifiers (python, single file, no dependencies)
 
 ## Documentation
 
-- [Usage guide](./USAGE.md): commands, flags and exit codes
-- [Design notes](./DESIGN.md): scope and the decisions behind the output format
-- [FAQ](./FAQ.md): common questions about accept sort
-- [Changelog](./CHANGELOG.md): what changed in each release
-- [Examples](./EXAMPLES.md): sample inputs and the reports they produce
-- [Releases](https://github.com/tahuq/lobux/releases) and [wiki](https://github.com/tahuq/lobux/wiki)
-
-## The problem
-
-Edge cases drive this project. Example one: multipart boundaries must not appear inside any part body. Example two: parameters like charset are part of the media type and change its meaning.
+- [Usage](./USAGE.md)
+- [Design](./DESIGN.md)
 
 ## Setup
 
 ```sh
-npm install github:tahuq/lobux
+pip install git+https://github.com/tahuq/lobux
 ```
 
-Zero dependencies; requires Node 20 or newer.
+Zero dependencies; requires Python 3.10 or newer.
 
 ## Quick start
 
 ```sh
-npx lobux sample.mime
+python -m lobux sample.locale
 ```
 
 From code:
 
-```ts
-import { run } from "./index";
+```python
+from main import run
 
-process.exitCode = run(["--stop", "sample.mime"]);
+code = run(["--stop", "sample.locale"])
+raise SystemExit(code)
 ```
 
 Returns 0 if nothing was found, 1 if any check failed, 2 if the input could not be read.
@@ -46,46 +38,50 @@ Returns 0 if nothing was found, 1 if any check failed, 2 if the input could not 
 
 | Option | Effect |
 |---|---|
+| `--first N` | check only the first N locales |
 | `--no-output` | only the exit status matters |
-| `--first N` | check only the first N types |
 | `--json` | emit a JSON array of findings |
-| `--from-stdin` | take input on standard input |
+
+## The problem
+
+What goes wrong in practice: script subtags like zh-Hant matter more than region for Chinese; and separately, plural rules vary: some languages have six plural forms.
 
 ## Checks
 
-- Type and subtype are case-insensitive, parameter values may not be.
-- Application/octet-stream is the safe default for unknown binary data.
-- Browsers sniff content and may ignore a declared type unless nosniff is set.
-- File extensions map to types differently across operating systems.
+- BCP 47 tags use hyphens while POSIX locales use underscores.
+- Sorting order depends on locale, not on code point order.
+- Fallback chains decide what a user sees when a translation is missing.
 
 ## Common questions
 
-**Does it touch the original media types?**
+**Same input, same output?**
+Yes, byte for byte.
+
+**Does it touch the original locale identifiers?**
 Never. Fixes, if requested, go to a new file.
+
+**Large inputs?**
+It reads locales incrementally, so memory use stays low.
 
 **Why not a full framework?**
 This is meant to be dropped into a script without adding a dependency tree.
 
 
-## Not supported
-
-Regional variants are recognised but not normalised.
-
 ## Reporting issues
 
-Please paste the exact input; most bugs are edge cases.
+Open an issue with the smallest locale that shows the problem.
 
 ## Reference
 
-Multipart boundaries must not appear inside any part body. Parameters like charset are part of the media type and change its meaning. Type and subtype are case-insensitive, parameter values may not be. Application/octet-stream is the safe default for unknown binary data. Browsers sniff content and may ignore a declared type unless nosniff is set. File extensions map to types differently across operating systems.
+Script subtags like zh-Hant matter more than region for Chinese. Plural rules vary: some languages have six plural forms. BCP 47 tags use hyphens while POSIX locales use underscores. Sorting order depends on locale, not on code point order. Fallback chains decide what a user sees when a translation is missing. Number formatting swaps comma and period between locales.
 
 ## Example run
 
 ```
-[OK] lobux type=1 multipart boundaries must not appear inside any part body
-[WARN] lobux type=2 parameters like charset are part of the media type and chang
-[OK] lobux type=3 type and subtype are case-insensitive, parameter values may 
-[FIXABLE] lobux type=4 application/octet-stream is the safe default for unknown bin
+[FIXABLE] lobux locale=1 script subtags like zh-Hant matter more than region for Chin
+[WARN] lobux locale=2 plural rules vary: some languages have six plural forms
+[OK] lobux locale=3 BCP 47 tags use hyphens while POSIX locales use underscores
+[FIXABLE] lobux locale=4 sorting order depends on locale, not on code point order
 ```
 
 ## How it is tested
@@ -94,8 +90,8 @@ Tests run every check against small inputs and compare the result with a golden 
 
 ## Principles
 
-Fails closed; options open it up. Unclear input is flagged rather than interpreted. Everything is a command-line option.
+Fails closed; options open it up. Everything is a command-line option. Results on stdout, errors on stderr.
 
 ## Releases
 
-- 0.1.0 published as a GitHub release.
+- No release yet.
